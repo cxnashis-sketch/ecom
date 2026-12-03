@@ -1,12 +1,13 @@
 
-import { useState, useRef} from "react";
+import { useState, useRef, useEffect } from "react";
 
 import Navbar from "./componets/Navbar";
 import Hero from "./componets/Hero";
 import Category from "./componets/Category";
 import Product from "./componets/Product";
 import Cart from "./componets/Cart";
-import Profile from "./componets/Profile";
+import OfferBanner from "./componets/OfferBanner";
+import Footer from "./componets/Footer";
 
 import products from "./data/Products";
 
@@ -14,21 +15,40 @@ import "./App.css";
 
 function App() {
 
-  const productSectionRef = useRef(null);
-  const handleSearch = () => {
-  productSectionRef.current?.scrollIntoView({
-    behavior: "smooth",
-    block: "start"
-  });
-};
+  // STEP 1: STATES
 
-  // STEP 1: States
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All");
   const [cart, setCart] = useState([]);
   const [showCart, setShowCart] = useState(false);
 
-  // STEP 2: Add to Cart
+  // STEP 2: PAGINATION STATE
+
+  const [currentPage, setCurrentPage] = useState(1);
+
+  const productsPerPage = 6;
+
+  // STEP 3: PRODUCT SECTION REFERENCE
+
+  const productSectionRef = useRef(null);
+
+  // STEP 4: RESET PAGE WHEN SEARCH OR CATEGORY CHANGES
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [search, category]);
+
+  // STEP 5: SEARCH BUTTON FUNCTION
+
+  const handleSearch = () => {
+    productSectionRef.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "start"
+    });
+  };
+
+  // STEP 6: ADD TO CART
+
   const addToCart = (product) => {
 
     const existingProduct = cart.find(
@@ -56,13 +76,15 @@ function App() {
 
   };
 
-  // STEP 3: Cart Count
+  // STEP 7: CART COUNT
+
   const cartCount = cart.reduce(
     (total, item) => total + item.quantity,
     0
   );
 
-  // STEP 4: Remove From Cart
+  // STEP 8: REMOVE FROM CART
+
   const removeFromCart = (id) => {
 
     setCart(
@@ -71,40 +93,50 @@ function App() {
 
   };
 
-  // STEP 5: Search and Category Filter
+  // STEP 9: SEARCH AND CATEGORY FILTER
 
-const filteredProducts = products.filter((item) => {
+  const filteredProducts = products.filter((item) => {
 
-  const matchesSearch = item.name
-    .toLowerCase()
-    .includes(search.trim().toLowerCase());
+    const matchesSearch = item.name
+      .toLowerCase()
+      .includes(search.trim().toLowerCase());
 
-  const matchesCategory =
-    category === "All" || item.category === category;
+    const matchesCategory =
+      category === "All" || item.category === category;
 
-  return matchesSearch && matchesCategory;
+    return matchesSearch && matchesCategory;
 
-});
+  });
 
+  // STEP 10: PAGINATION LOGIC
 
+  const indexOfLastProduct = currentPage * productsPerPage;
 
+  const indexOfFirstProduct =
+    indexOfLastProduct - productsPerPage;
 
+  const currentProducts = filteredProducts.slice(
+    indexOfFirstProduct,
+    indexOfLastProduct
+  );
 
+  const totalPages = Math.ceil(
+    filteredProducts.length / productsPerPage
+  );
 
-  // STEP 6: Display Website
+  // STEP 11: DISPLAY WEBSITE
+
   return (
 
     <div>
 
-
-<Navbar
-  search={search}
-  setSearch={setSearch}
-  cartCount={cartCount}
-  openCart={() => setShowCart(true)}
-  onSearch={handleSearch}
-/>
-
+      <Navbar
+        search={search}
+        setSearch={setSearch}
+        cartCount={cartCount}
+        openCart={() => setShowCart(true)}
+        onSearch={handleSearch}
+      />
 
       <Hero />
 
@@ -113,32 +145,100 @@ const filteredProducts = products.filter((item) => {
         setCategory={setCategory}
       />
 
-<section className="products">
+      {/* PRODUCTS SECTION */}
 
-  <h2>Our Best Sellers</h2>
+      <section
+        className="products"
+        ref={productSectionRef}
+      >
 
-  <div className="product-list" ref={productSectionRef}>
+        <h2>Our Best Sellers</h2>
 
-    {filteredProducts.map((item) => (
+        <div className="product-list">
 
-      <Product
-        key={item.id}
-        product={item}
-        addToCart={addToCart}
+          {currentProducts.length > 0 ? (
+
+            currentProducts.map((item) => (
+
+              <Product
+                key={item.id}
+                product={item}
+                addToCart={addToCart}
+              />
+
+            ))
+
+          ) : (
+
+            <h3>No products found!</h3>
+
+          )}
+
+        </div>
+
+        {/* PAGINATION */}
+
+        {totalPages > 1 && (
+
+          <div className="pagination">
+
+            <button
+              disabled={currentPage === 1}
+              onClick={() => setCurrentPage(currentPage - 1)}
+            >
+              Previous
+            </button>
+
+            {Array.from(
+              { length: totalPages },
+              (_, index) => index + 1
+            ).map((page) => (
+
+              <button
+                key={page}
+                className={
+                  currentPage === page ? "active" : ""
+                }
+                onClick={() => setCurrentPage(page)}
+              >
+                {page}
+              </button>
+
+            ))}
+
+            <button
+              disabled={
+                currentPage === totalPages ||
+                totalPages === 0
+              }
+              onClick={() => setCurrentPage(currentPage + 1)}
+            >
+              Next
+            </button>
+
+          </div>
+
+        )}
+
+      </section>
+
+      {/* CART */}
+
+      <Cart
+        cart={cart}
+        removeFromCart={removeFromCart}
+        showCart={showCart}
+        closeCart={() => setShowCart(false)}
       />
 
-    ))}
+      {/* OFFER BANNER */}
 
-  </div>
+      <OfferBanner />
 
-</section>
+      {/* FOOTER */}
 
-<Cart
-  cart={cart}
-  removeFromCart={removeFromCart}
-  showCart={showCart}
-  closeCart={() => setShowCart(false)}
-/>
+      <Footer />
+
     </div>
 
   );
